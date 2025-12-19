@@ -1,0 +1,1437 @@
+
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gmail風格郵件閱讀器 - 怪談檔案庫</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-blue: #0b57d0;
+            --hover-blue: #c2e7ff;
+            --light-blue: #e8f0fe;
+            --dark-text: #202124;
+            --medium-text: #5f6368;
+            --light-text: #80868b;
+            --border-color: #dadce0;
+            --background: #f6f8fc;
+            --white: #ffffff;
+            --warning: #d93025;
+            --encrypted: #0b57d0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Google Sans', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: var(--background);
+            color: var(--dark-text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* 頂部導航欄 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: var(--white);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 240px;
+        }
+        
+        .logo {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0b57d0 0%, #34a853 100%);
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .site-title {
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--dark-text);
+        }
+        
+        .search-bar {
+            flex: 1;
+            max-width: 720px;
+            margin: 0 32px;
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            background: #f1f3f4;
+            border: none;
+            border-radius: 24px;
+            padding: 12px 46px 12px 46px;
+            font-size: 16px;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        
+        .search-input:focus {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            outline: none;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--medium-text);
+        }
+        
+        .search-filter {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--medium-text);
+            cursor: pointer;
+        }
+        
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .icon-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        /* 主內容區域 */
+        .main-container {
+            display: flex;
+            max-width: 1600px;
+            margin: 0 auto;
+            min-height: calc(100vh - 56px);
+        }
+        
+        /* 左側邊欄 */
+        .sidebar {
+            width: 260px;
+            background: var(--white);
+            border-right: 1px solid var(--border-color);
+            padding: 16px 0;
+            flex-shrink: 0;
+            position: sticky;
+            top: 56px;
+            height: calc(100vh - 56px);
+            overflow-y: auto;
+        }
+        
+        .compose-btn {
+            background: var(--hover-blue);
+            color: var(--dark-text);
+            border: none;
+            border-radius: 16px;
+            padding: 12px 24px 12px 16px;
+            margin: 0 16px 24px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+            width: calc(100% - 32px);
+        }
+        
+        .compose-btn:hover {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        
+        .sidebar-section {
+            padding: 8px 0;
+        }
+        
+        .section-title {
+            font-size: 14px;
+            color: var(--medium-text);
+            padding: 8px 24px;
+            font-weight: 500;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+        }
+        
+        .menu-item {
+            padding: 8px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 0 16px 16px 0;
+            margin-right: 16px;
+            transition: background 0.2s;
+            color: var(--dark-text);
+            text-decoration: none;
+        }
+        
+        .menu-item:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .menu-item.active {
+            background: var(--light-blue);
+            font-weight: 500;
+            color: var(--primary-blue);
+        }
+        
+        .menu-item .badge {
+            margin-left: auto;
+            background: var(--primary-blue);
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .tag-item {
+            padding: 8px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 0 16px 16px 0;
+            margin-right: 16px;
+            transition: background 0.2s;
+            color: var(--dark-text);
+            text-decoration: none;
+        }
+        
+        .tag-item:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .tag-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        /* 郵件列表區域 */
+        .mail-list-container {
+            flex: 1;
+            min-width: 0;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .mail-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 16px;
+        }
+        
+        .mail-tab {
+            padding: 16px 24px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            color: var(--medium-text);
+            font-weight: 500;
+            transition: color 0.2s;
+            position: relative;
+        }
+        
+        .mail-tab.active {
+            border-bottom-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+        
+        .mail-tab .notification {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--warning);
+        }
+        
+        .mail-list-actions {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--medium-text);
+            transition: background 0.2s;
+        }
+        
+        .action-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .mail-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .mail-item {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        
+        .mail-item:hover {
+            background: #f9f9f9;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .mail-item.selected {
+            background: var(--light-blue);
+        }
+        
+        .mail-item.unread .mail-sender,
+        .mail-item.unread .mail-subject {
+            font-weight: 600;
+        }
+        
+        .mail-checkbox {
+            flex-shrink: 0;
+        }
+        
+        .mail-star {
+            color: var(--light-text);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        
+        .mail-star.starred {
+            color: #fbbc04;
+        }
+        
+        .mail-sender {
+            font-weight: 500;
+            min-width: 180px;
+            flex-shrink: 0;
+        }
+        
+        .mail-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        
+        .mail-subject {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .mail-preview {
+            color: var(--medium-text);
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .mail-tags {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        
+        .mail-tag {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: #f1f3f4;
+            color: var(--medium-text);
+        }
+        
+        .mail-tag.encrypted {
+            background: #e8f0fe;
+            color: var(--encrypted);
+        }
+        
+        .mail-tag.urgent {
+            background: #fce8e6;
+            color: var(--warning);
+        }
+        
+        .mail-time {
+            color: var(--medium-text);
+            font-size: 12px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        /* 郵件詳情區域 */
+        .mail-detail-container {
+            width: 640px;
+            background: var(--white);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        
+        .mail-detail-header {
+            padding: 24px 32px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .mail-detail-subject {
+            font-size: 22px;
+            margin-bottom: 16px;
+            color: var(--dark-text);
+            line-height: 1.4;
+        }
+        
+        .mail-detail-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .mail-detail-sender {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .mail-detail-to {
+            color: var(--medium-text);
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .mail-detail-date {
+            color: var(--medium-text);
+            font-size: 12px;
+        }
+        
+        .mail-detail-actions {
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .mail-detail-body {
+            flex: 1;
+            padding: 24px 32px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+        
+        .mail-body p {
+            margin-bottom: 16px;
+        }
+        
+        .attachment {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-top: 16px;
+            background: #f8f9fa;
+        }
+        
+        .attachment-icon {
+            color: var(--medium-text);
+            margin-right: 12px;
+            font-size: 20px;
+        }
+        
+        .attachment-info {
+            flex: 1;
+        }
+        
+        .attachment-name {
+            font-weight: 500;
+        }
+        
+        .attachment-size {
+            font-size: 12px;
+            color: var(--medium-text);
+        }
+        
+        .attachment-action {
+            color: var(--primary-blue);
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .warning-note {
+            background: #fef7e0;
+            border: 1px solid #f6d173;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        
+        .encrypted-note {
+            background: #e8f0fe;
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 13px;
+            color: var(--encrypted);
+            display: inline-flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        
+        .official-stamp {
+            border-top: 2px dashed var(--border-color);
+            padding-top: 16px;
+            margin-top: 32px;
+            color: var(--medium-text);
+            font-size: 13px;
+        }
+        
+        .no-mail-selected {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--medium-text);
+            font-size: 18px;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        /* 響應式設計 */
+        @media (max-width: 1200px) {
+            .mail-detail-container {
+                width: 50%;
+            }
+            
+            .mail-sender {
+                min-width: 140px;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 80px;
+            }
+            
+            .sidebar .menu-text,
+            .sidebar .section-title,
+            .sidebar .compose-btn span {
+                display: none;
+            }
+            
+            .compose-btn {
+                justify-content: center;
+                padding: 12px;
+                border-radius: 50%;
+                width: 48px;
+                height: 48px;
+                margin: 0 16px 24px;
+            }
+            
+            .menu-item {
+                justify-content: center;
+                padding: 12px;
+                border-radius: 50%;
+                width: 48px;
+                height: 48px;
+                margin: 0 16px 8px;
+            }
+            
+            .tag-item {
+                justify-content: center;
+                padding: 12px;
+                border-radius: 50%;
+                width: 48px;
+                height: 48px;
+                margin: 0 16px 8px;
+            }
+            
+            .tag-item .tag-text {
+                display: none;
+            }
+            
+            .mail-sender {
+                min-width: 120px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .mail-detail-container {
+                position: fixed;
+                top: 0;
+                right: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 200;
+                transform: translateX(100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .mail-detail-container.active {
+                transform: translateX(0);
+            }
+            
+            .mail-detail-close {
+                display: block !important;
+            }
+            
+            .search-bar {
+                margin: 0 16px;
+            }
+            
+            .mail-sender {
+                min-width: 100px;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .header {
+                padding: 8px;
+            }
+            
+            .logo-area {
+                min-width: auto;
+            }
+            
+            .site-title {
+                display: none;
+            }
+            
+            .search-bar {
+                margin: 0 8px;
+            }
+            
+            .mail-tabs {
+                padding: 0 8px;
+            }
+            
+            .mail-tab {
+                padding: 12px 16px;
+                font-size: 14px;
+            }
+            
+            .mail-sender {
+                min-width: 90px;
+                font-size: 14px;
+            }
+            
+            .mail-preview {
+                font-size: 13px;
+            }
+        }
+        
+        /* 工具類 */
+        .hidden {
+            display: none !important;
+        }
+        
+        .mail-detail-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: none;
+            z-index: 201;
+        }
+        
+        .mobile-back-btn {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-back-btn {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 16px;
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                color: var(--primary-blue);
+                font-weight: 500;
+            }
+        }
+        
+        /* 空狀態 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--medium-text);
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: var(--border-color);
+        }
+        
+        .empty-state-title {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: var(--dark-text);
+        }
+        
+        .empty-state-description {
+            max-width: 400px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部導航欄 -->
+    <header class="header">
+        <div class="logo-area">
+            <div class="logo">G</div>
+            <div class="site-title">郵件檔案館</div>
+        </div>
+        
+        <div class="search-bar">
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" placeholder="搜尋郵件" id="searchInput">
+                <i class="fas fa-sliders-h search-filter"></i>
+            </div>
+        </div>
+        
+        <div class="user-actions">
+            <div class="icon-btn">
+                <i class="fas fa-question-circle"></i>
+            </div>
+            <div class="icon-btn">
+                <i class="fas fa-cog"></i>
+            </div>
+            <div class="user-avatar">A</div>
+        </div>
+    </header>
+    
+    <!-- 主內容區域 -->
+    <main class="main-container">
+        <!-- 左側邊欄 -->
+        <nav class="sidebar">
+            <button class="compose-btn" id="composeBtn">
+                <i class="fas fa-edit"></i>
+                <span>撰寫</span>
+            </button>
+            
+            <div class="sidebar-section">
+                <ul class="sidebar-menu">
+                    <li class="menu-item active" data-folder="inbox">
+                        <i class="fas fa-inbox"></i>
+                        <span class="menu-text">收件匣</span>
+                        <span class="badge">12</span>
+                    </li>
+                    <li class="menu-item" data-folder="starred">
+                        <i class="fas fa-star"></i>
+                        <span class="menu-text">已加星號</span>
+                        <span class="badge">3</span>
+                    </li>
+                    <li class="menu-item" data-folder="snoozed">
+                        <i class="fas fa-clock"></i>
+                        <span class="menu-text">已稍後</span>
+                    </li>
+                    <li class="menu-item" data-folder="important">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span class="menu-text">重要</span>
+                    </li>
+                    <li class="menu-item" data-folder="sent">
+                        <i class="fas fa-paper-plane"></i>
+                        <span class="menu-text">寄件備份</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="section-title">標簽</div>
+                <ul class="sidebar-menu">
+                    <li class="tag-item" data-tag="apio7">
+                        <div class="tag-color" style="background-color: #0b57d0;"></div>
+                        <span class="tag-text">項目 APIO-7</span>
+                    </li>
+                    <li class="tag-item" data-tag="official">
+                        <div class="tag-color" style="background-color: #188038;"></div>
+                        <span class="tag-text">官方通報</span>
+                    </li>
+                    <li class="tag-item" data-tag="urgent">
+                        <div class="tag-color" style="background-color: #d93025;"></div>
+                        <span class="tag-text">緊急警告</span>
+                    </li>
+                    <li class="tag-item" data-tag="personal">
+                        <div class="tag-color" style="background-color: #e37400;"></div>
+                        <span class="tag-text">個人記錄</span>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+        
+        <!-- 郵件列表區域 -->
+        <section class="mail-list-container">
+            <div class="mail-tabs">
+                <div class="mail-tab active" data-tab="primary">
+                    主要
+                </div>
+                <div class="mail-tab" data-tab="social">
+                    促銷內容
+                </div>
+                <div class="mail-tab" data-tab="promotions">
+                    社群網路
+                    <div class="notification"></div>
+                </div>
+                <div class="mail-tab" data-tab="updates">
+                    最新快訊
+                </div>
+            </div>
+            
+            <div class="mail-list-actions">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="selectAll">
+                    <label for="selectAll"></label>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="action-btn">
+                        <i class="fas fa-redo"></i>
+                        <span>刷新</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-tag"></i>
+                        <span>標簽</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-trash-alt"></i>
+                        <span>刪除</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-envelope"></i>
+                        <span>標記為已讀</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mail-list" id="mailList">
+                <!-- 郵件列表將通過JavaScript動態生成 -->
+            </div>
+        </section>
+        
+        <!-- 郵件詳情區域 -->
+        <section class="mail-detail-container" id="mailDetail">
+            <button class="mail-detail-close" id="closeDetail">
+                <i class="fas fa-times"></i>
+            </button>
+            
+            <div class="no-mail-selected" id="noMailSelected">
+                <div>
+                    <i class="fas fa-envelope-open-text empty-state-icon"></i>
+                    <h3 class="empty-state-title">選擇一封郵件</h3>
+                    <p class="empty-state-description">從左側列表中選擇一封郵件以查看其內容。</p>
+                </div>
+            </div>
+            
+            <!-- 郵件詳情內容將通過JavaScript動態生成 -->
+        </section>
+    </main>
+    
+    <!-- JavaScript -->
+    <script>
+        // 郵件數據 - 您可以在這里添加或修改郵件內容
+        const mailData = [
+            {
+                id: 1,
+                sender: "Lin",
+                email: "darkkiller888@gmail.com",
+                subject: "絕密素材！我拍到了難以置信的東西，需要你專業判斷",
+                preview: "希望這封信不會打擾你休息。但我必須馬上找人說說，而你是唯一懂行且我信得過的人...",
+                time: "10月26日",
+                tags: ["encrypted", "personal"],
+                starred: false,
+                read: true,
+                folder: "inbox",
+                tab: "primary",
+                content: `
+                    <p>好久不見。</p>
+                    <p>希望這封信不會打擾你休息。但我必須馬上找人說說，而你是唯一懂行且我信得過的人。</p>
+                    <p>我這周在那座我們常去的山拍攝秋季的蜂群，遇到了一個最古怪的養蜂人，他的蜂箱排列方式是我從未見過的形狀，這本身就夠奇怪了。但真正讓我毛骨悚然的是他本人！</p>
+                    <div>
+                        我注意到他腳下的影子在動，但不是隨著他身體動，像是很多隻蜜蜂在他的身體裡一樣，是細碎的陰影。
+                    </div>
+                    <p>最詭異的是蜜蜂。圍繞著他的蜜蜂飛行軌跡太同步了，同步得不自然！像是被操控一樣，要解釋的話，就跟軍人一樣整齊吧。</p>
+                    <p>我拍了幾張照片和一段綠影（附件已加密，密碼是我生日，你記得吧？）。你放大看他的眼睛！雖然隔著面網看不清楚，但我覺得那不是一雙人類眼睛該有的反光。</p>
+                    <p>我離開時他一直在原地慢慢地、有節奏地向我揮手，直到我拐過山道看不見他。回來後我查看素材，越看越害怕。這不是正常的養蜂。</p>
+                    <p>你覺得這是什麽？某種行為藝術？還是我遇到了山里的什麽東西？</p>
+                    <p>盡快回我。我需要理智的意見，我身邊只有你會相信我了！</p>
+                    <p>林</p>
+                    <div class="attachment">
+                        <div class="attachment-icon">
+                            <i class="fas fa-file-archive"></i>
+                        </div>
+                        <div class="attachment-info">
+                            <div class="attachment-name">霧峰山_蜂人.7z</div>
+                            <div class="attachment-size">128.4 MB • 受密碼保護</div>
+                        </div>
+                        <div class="attachment-action">下載</div>
+                    </div>
+                    <div class="encrypted-note">
+                        <i class="fas fa-lock"></i>
+                        此郵件已端對端加密。只有您和收件人可以讀取此內容。
+                    </div>
+                    <div class="official-stamp">
+                        此郵件已被標記為「項目 APIO-7」相關檔案，並自動備份至安全服務器。
+                        <br>
+                        最後訪問時間：2024-11-20 14:32:17 UTC
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                sender: "田納西州農業廳",
+                email: "nppa.alert@tn.gov",
+                subject: "僅供參考：蜂場中未經證實的生物異常現象",
+                preview: "此為針對阿帕拉契地區偏遠養蜂場出現「異常養蜂人行為與生理特征」未確認報告之預防性通知...",
+                time: "11月3日",
+                tags: ["official", "urgent"],
+                starred: true,
+                read: false,
+                folder: "inbox",
+                tab: "primary",
+                content: `
+                    <p>各位同仁：</p>
+                    <p>此為針對阿帕拉契地區偏遠養蜂場出現「異常養蜂人行為與生理特征」未確認報告之預防性通知。為確保公眾安全並防止錯誤信息散播，請遵循以下指導方針：</p>
+                    <p><strong>1. 當前評估：</strong>初步調查顯示，可能與<strong>新型養蜂人防護裝備</strong>（個人降溫/空氣過濾系統）及山區低光條件下的視覺錯覺有關。(此為回應公眾詢問之建議說法。)</p>
+                    <p><strong>2. 關鍵安全協議：</strong></p>
+                    <ul>
+                        請勿接近、接觸或接受任何表現以下特征之個體所提供的食品（尤其是蜂蜜和蜂巢）：頭部畸形（被頭飾遮蓋）、動作僵硬或緩慢、拒絕取下面部防護進行溝通。</li>
+                        <li>若遭遇，請冷靜脫離接觸。撤退至車輛或堅固建築物內。切勿跑入茂密林地。</li>
+                    </ul>
+                    <p><strong>3. 強制通報：</strong>任何目擊確認符合上述描述之對象，並伴隨有異常的蜂群或幾何圖形般精確的蜂箱排列，必須立即透過安全通道（鏈接：<a href="#">tn.gov/agriculture/bioreport</a>）通報。請附上GPS坐標與影像。<strong>切勿在社交媒體發布。</strong></p>
+                    <p><strong>4. 環境標記物：</strong>注意任何植物異常鮮艷茂密、且散發濃烈甜膩氣味的區域。此現象可能相關。</p>
+                    <p>此為一項信息控管與搜集行動。請以專業態度處理所有相關詢問，並將其轉介至本辦公室。</p>
+                    <div class="official-stamp">
+                        <strong>Aris Thorne 博士</strong><br>
+                        實驗室生物安全管理部門，田納西州農業廳<br>
+                        <em>此訊息包含敏感資訊，未經授權禁止散播。</em>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                sender: "Sarah",
+                email: "Sarah.0921@yahoo.com",
+                subject: "請閱讀——我父親失蹤了，我見過他，但那不是他。",
+                preview: "致所有願意聆聽的人:我父親，Frank Jenkins，是大煙山區的養蜂人，已經失蹤兩周了...",
+                time: "11月15日",
+                tags: ["urgent", "personal"],
+                starred: false,
+                read: false,
+                folder: "inbox",
+                tab: "primary",
+                content: `
+                    <p>致所有願意聆聽的人:</p>
+                    <p>我父親，Frank Jenkins，是大辛山區的養蜂人，已經失蹤兩周了。警局辦公室說他們在調查了。但這都是狗屁!警察是一群狗屎，他們把我當成瘋子!</p>
+                    <p>今天下午我去了他舊的養蜂場，我看見一個人穿著我爸最愛的褪色格紋襯衫和他那頂寬邊帽，站在蜂箱之間。</p>
+                    <p>我以為那是我爹!!我大喊:爸!</p>
+                    <div>
+                        但不對勁，帽子下的頭太大了。腫得像南瓜，我爸頭才沒那麼大。他招手示意我靠近，但是動作跟癡呆一樣愚笨，我清楚我爸也沒有癡呆!
+                    </div>
+                    <p>所以我僵住了，然後我聽到了嗡嗡聲，仿佛來自樹林、地面，無所不在...</p>
+                    <p>他指著一個蜂箱，然後又開始揮手，靠靠靠幹幹幹幹幹!!!噁心死了!我立刻就跑了!!!\</p>
+                    <p>那時我手機沒電了。除了我的雙眼我沒有其他證據，但你們一定要相信我!!!那東西不是我父親!它地上的影子在扭!</p>
+                    <p>看到這裡你可能會說我是悲傷過度或幻覺，但那些山林里有東西，戴著失蹤者的臉孔。它在利用他們吸引人!。</p>
+                    <p>致有關當局：別再敷衍我了。帶著火焰噴射器上去，如果你們必須這麽做的話。但不要獨自前往。<strong>別相信它!!!!</strong></p>
+
+                    <p>Sam Jenkins<br>
+                    （我舅舅的聯系方式：555-XXXX）</p>
+
+<p>------------------------------------------------------------------</p>
+
+                    <p>以上。這是我大約在10月發現的貼文。然而貼主在11月就沒有音訊了，你怎麼想？</p>
+                `
+            },
+            {
+                id: 4,
+                sender: "轉寄訊息",
+                email: "anonymous-relay@protonmail.com",
+                subject: "轉發：緊急 - APIO-7 專案洩露 ",
+                preview: "他們錯了。這不是疾病。這是一場共生體接管。Apiomyces pseudomorphica（擬態蜂菌）...",
+                time: "11月20日",
+                tags: ["apio7", "encrypted", "urgent"],
+                starred: true,
+                read: true,
+                folder: "inbox",
+                tab: "primary",
+                content: `
+                    <div class="warning-note">
+                        <strong>⚠️ 警告：此郵件來自匿名轉發服務，原始發件人無法追蹤。內容真實性未經核實。</strong>
+                    </div>
+                    <p>他們錯了。這不是疾病。更像是共生體接管，你懂得。
+<em>Apiomyces pseudomorphica</em>（擬態蜂菌）。真菌不會殺死宿主；它用□□□□取代中樞神經系統，並與蜂群的□□□□□□介接。宿主身體變成一個活的□□□□和一個誘餌。</p>
+                    <p><strong>確認傳播途徑：</strong></p>
+                    <ul>
+                        <li>主要：蜂針接種。</li>
+                        <li>次要：受感染蜂群的空氣傳播孢子（可傳播距離不確定）。</li>
+                        <li>三級：食用受污染的蜂蜜/蜂蠟。早期癥狀：嗜甜、體溫降低、畏光。</li>
+                    </ul>
+                    <p><strong>官方指南是自殺行為。</strong></p>
+                    <ul>
+                        <li>「保持距離」遠遠不夠。你必須用□□摧毀蜂巢（即「養蜂人」及所有相關蜂群)。其他方法都不可靠。</li>
+                        <li>它們在黃昏時最活躍，但正午陽光似乎會減緩。那是你的機會。</li>
+                        <li>如果你看到不止一個……它們透過□□□振翅交流。你已經身處□□□。</li>
+                    </ul>
+                    <p>大辛山只是起點。查查USDA關於俄勒岡、華盛頓、紐約州無法解釋的蜜蜂數量激增的報告。它正透過遷徙性授粉者和□□□□□交易在擴散。</p>
+                    <div>
+記住，別信任不願露出臉的養蜂人。別亂吃蜂蜜產品。
+                    </div>
+                    <div class="official-stamp">
+                        此節點將被銷毀。數據已散播備份。祝好運。<br>
+                        <em>—— 匿名□□□</em>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                sender: "CDC Alert System",
+                email: "alerts@cdc.gov",
+                subject: "田納西州可能發生人畜共患病傳播事件(機密)",
+                preview: "Following up on the unusual apiary reports from the Smoky Mountain region...",
+                time: "11月18日",
+                tags: ["official", "apio7"],
+                starred: false,
+                read: true,
+                folder: "inbox",
+                tab: "primary",
+                content: `<p>機密文件 - 僅供內部傳閱</p>
+                    <p>根據田納西州農業廳提供的初步報告，大辛山區域養蜂場出現的異常現象可能與新型人畜共患病原體有關。</p>
+                    <p>初步分析顯示，受影響個體表現出：</p>
+                    <ul>
+                        <li>顱骨結構異常膨大</li>
+                        <li>行為模式高度一致性（模仿、引誘）</li>
+                        <li>與特定蜂群形成共生關系</li>
+                    </ul>
+                    <p>建議立即啟動生物危害協議B-7，並派遣特別調查小組前往現場。</p>
+                    <div class="official-stamp">
+                        疾病控制與預防中心 - 特殊病原體部門
+                    </div>`
+            },
+            {
+                id: 6,
+                sender: "Michael Chen",
+                email: "mchen@outdoorfocusmag.com",
+                subject: "RE: 絕密素材！我拍到了難以置信的東西",
+                preview: " 我看了你提供的素材。這太不尋常了。我已經聯系了一位在CDC工作的朋友...",
+                time: "10月27日",
+                tags: ["personal"],
+                starred: true,
+                read: true,
+                folder: "inbox",
+                tab: "primary",
+                content: `<p>林,</p>
+                    <p>我看了你提供的素材。這太不尋常了。我已經聯系了一位在CDC工作的朋友，他看了片段後非常震驚。</p>
+                    <p>不過出於某些原因......就是那些公司機密。我目前不能跟你說，總之你最近去拍點別的，不要接近蜜蜂。</p>
+                    <p>出於安全考慮，我建議你立即備份所有原始素材到多個離線位置，然後不要再次前往該區域。喔對了，等待官方聯系（可能會有人找你）</p>
+
+               
+                    <p>保持聯系，注意安全。</p>
+                    <p>Michael</p>`
+            }
+        ];
+
+        // 當前選中的郵件ID
+        let selectedMailId = null;
+        // 當前激活的文件夾
+        let activeFolder = "inbox";
+        // 當前激活的標簽頁
+        let activeTab = "primary";
+        
+        // DOM 元素
+        const mailListElement = document.getElementById('mailList');
+        const mailDetailElement = document.getElementById('mailDetail');
+        const noMailSelectedElement = document.getElementById('noMailSelected');
+        const searchInput = document.getElementById('searchInput');
+        const closeDetailButton = document.getElementById('closeDetail');
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMailList();
+            setupEventListeners();
+        });
+        
+        // 設置事件監聽器
+        function setupEventListeners() {
+            // 搜索功能
+            searchInput.addEventListener('input', function() {
+                renderMailList();
+            });
+            
+            // 關閉郵件詳情（移動端）
+            closeDetailButton.addEventListener('click', function() {
+                mailDetailElement.classList.remove('active');
+            });
+            
+            // 文件夾菜單點擊
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    // 移除所有active類
+                    document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                    // 添加active類到當前項目
+                    this.classList.add('active');
+                    
+                    // 更新當前文件夾
+                    activeFolder = this.dataset.folder;
+                    renderMailList();
+                });
+            });
+            
+            // 標簽頁點擊
+            document.querySelectorAll('.mail-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有active類
+                    document.querySelectorAll('.mail-tab').forEach(t => t.classList.remove('active'));
+                    // 添加active類到當前標簽頁
+                    this.classList.add('active');
+                    
+                    // 更新當前標簽頁
+                    activeTab = this.dataset.tab;
+                    renderMailList();
+                });
+            });
+            
+            // 標簽點擊
+            document.querySelectorAll('.tag-item').forEach(tag => {
+                tag.addEventListener('click', function() {
+                    // 移除所有active類
+                    document.querySelectorAll('.tag-item').forEach(t => t.classList.remove('active'));
+                    // 添加active類到當前標簽
+                    this.classList.add('active');
+                    
+                    // 搜索該標簽
+                    searchInput.value = this.querySelector('.tag-text').textContent;
+                    renderMailList();
+                });
+            });
+            
+            // 撰寫按鈕
+            document.getElementById('composeBtn').addEventListener('click', function() {
+                alert('撰寫新郵件功能（演示用途）');
+            });
+        }
+        
+        // 渲染郵件列表
+        function renderMailList() {
+            // 清空郵件列表
+            mailListElement.innerHTML = '';
+            
+            // 獲取搜索詞
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            // 過濾郵件
+            let filteredMails = mailData.filter(mail => {
+                // 按文件夾過濾
+                if (activeFolder !== 'inbox' && mail.folder !== activeFolder) {
+                    return false;
+                }
+                
+                // 按標簽頁過濾
+                if (activeTab !== 'primary' && mail.tab !== activeTab) {
+                    return false;
+                }
+                
+                // 按搜索詞過濾
+                if (searchTerm) {
+                    const inSender = mail.sender.toLowerCase().includes(searchTerm);
+                    const inSubject = mail.subject.toLowerCase().includes(searchTerm);
+                    const inPreview = mail.preview.toLowerCase().includes(searchTerm);
+                    
+                    if (!(inSender || inSubject || inPreview)) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+            
+            // 如果沒有郵件，顯示空狀態
+            if (filteredMails.length === 0) {
+                mailListElement.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-search empty-state-icon"></i>
+                        <h3 class="empty-state-title">未找到郵件</h3>
+                        <p class="empty-state-description">沒有找到匹配"${searchTerm}"的郵件。嘗試使用其他搜索詞。</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 渲染郵件列表
+            filteredMails.forEach(mail => {
+                const mailItem = document.createElement('div');
+                mailItem.className = `mail-item ${mail.read ? '' : 'unread'} ${selectedMailId === mail.id ? 'selected' : ''}`;
+                mailItem.dataset.id = mail.id;
+                
+                // 標簽HTML
+                let tagsHtml = '';
+                if (mail.tags && mail.tags.length > 0) {
+                    tagsHtml = '<div class="mail-tags">';
+                    mail.tags.forEach(tag => {
+                        let tagClass = 'mail-tag';
+                        if (tag === 'encrypted') tagClass += ' encrypted';
+                        if (tag === 'urgent') tagClass += ' urgent';
+                        tagsHtml += `<span class="${tagClass}">${getTagLabel(tag)}</span>`;
+                    });
+                    tagsHtml += '</div>';
+                }
+                
+                mailItem.innerHTML = `
+                    <div class="mail-checkbox">
+                        <input type="checkbox" id="mail-${mail.id}">
+                    </div>
+                    <div class="mail-star ${mail.starred ? 'starred' : ''}" data-id="${mail.id}">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="mail-sender">${mail.sender}</div>
+                    <div class="mail-content">
+                        <div class="mail-subject">${mail.subject}</div>
+                        <div class="mail-preview">${mail.preview}</div>
+                        ${tagsHtml}
+                    </div>
+                    <div class="mail-time">${mail.time}</div>
+                `;
+                
+                // 添加點擊事件
+                mailItem.addEventListener('click', function(e) {
+                    // 如果點擊的是覆選框或星標，不觸發郵件選擇
+                    if (e.target.type === 'checkbox' || e.target.closest('.mail-star')) {
+                        return;
+                    }
+                    
+                    // 移除所有選中狀態
+                    document.querySelectorAll('.mail-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    
+                    // 添加選中狀態到當前郵件
+                    this.classList.add('selected');
+                    
+                    // 顯示郵件詳情
+                    showMailDetail(mail.id);
+                    
+                    // 標記為已讀
+                    if (!mail.read) {
+                        mail.read = true;
+                        this.classList.remove('unread');
+                    }
+                    
+                    // 在移動端顯示郵件詳情
+                    if (window.innerWidth <= 768) {
+                        mailDetailElement.classList.add('active');
+                    }
+                });
+                
+                // 星標點擊事件
+                const starElement = mailItem.querySelector('.mail-star');
+                starElement.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const mailId = parseInt(this.dataset.id);
+                    const mailIndex = mailData.findIndex(m => m.id === mailId);
+                    
+                    if (mailIndex !== -1) {
+                        // 切換星標狀態
+                        mailData[mailIndex].starred = !mailData[mailIndex].starred;
+                        
+                        // 更新UI
+                        if (mailData[mailIndex].starred) {
+                            this.classList.add('starred');
+                        } else {
+                            this.classList.remove('starred');
+                        }
+                    }
+                });
+                
+                mailListElement.appendChild(mailItem);
+            });
+        }
+        
+        // 顯示郵件詳情
+        function showMailDetail(mailId) {
+            // 更新選中的郵件ID
+            selectedMailId = mailId;
+            
+            // 查找郵件數據
+            const mail = mailData.find(m => m.id === mailId);
+            
+            if (!mail) {
+                noMailSelectedElement.classList.remove('hidden');
+                return;
+            }
+            
+            // 隱藏"無郵件選中"消息
+            noMailSelectedElement.classList.add('hidden');
+            
+            // 生成郵件詳情HTML
+            const mailDetailHTML = `
+                <div class="mail-detail-header">
+                    <h1 class="mail-detail-subject">${mail.subject}</h1>
+                    <div class="mail-detail-info">
+                        <div>
+                            <div class="mail-detail-sender">${mail.sender} &lt;${mail.email}&gt;</div>
+                            <div class="mail-detail-to">收件人：我</div>
+                        </div>
+                        <div class="mail-detail-date">${mail.time} • ${getFullDate()}</div>
+                    </div>
+                </div>
+                <div class="mail-detail-actions">
+                    <button class="action-btn">
+                        <i class="fas fa-reply"></i>
+                        <span>回覆</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-share"></i>
+                        <span>轉發</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-print"></i>
+                        <span>打印</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                </div>
+                <div class="mail-detail-body">
+                    <div class="mail-body">
+                        ${mail.content}
+                    </div>
+                </div>
+            `;
+            
+            // 更新郵件詳情區域
+            mailDetailElement.innerHTML = `
+                <button class="mail-detail-close" id="closeDetail">
+                    <i class="fas fa-times"></i>
+                </button>
+                ${mailDetailHTML}
+            `;
+            
+            // 重新綁定關閉按鈕事件
+            document.getElementById('closeDetail').addEventListener('click', function() {
+                mailDetailElement.classList.remove('active');
+            });
+        }
+        
+        // 輔助函數：獲取標簽顯示文本
+        function getTagLabel(tag) {
+            const tagLabels = {
+                'encrypted': '已加密',
+                'urgent': '緊急',
+                'official': '官方',
+                'apio7': 'APIO-7',
+                'personal': '個人'
+            };
+            return tagLabels[tag] || tag;
+        }
+        
+        // 輔助函數：獲取完整日期
+        function getFullDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            
+            return `${year}年${month}月${day}日 ${hours}:${minutes}`;
+        }
+        
+        // 添加一些示例郵件數據（如果您想要更多郵件）
+        function addSampleMails() {
+            // 這里可以添加更多郵件數據
+            console.log('郵件數據加載完成');
+        }
+        
+        // 初始化示例郵件
+        addSampleMails();
+    </script>
+</body>
+</html>
